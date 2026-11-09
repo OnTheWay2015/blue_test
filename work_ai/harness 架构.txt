@@ -1,0 +1,122 @@
+┌─────────────────────────────────────────────────────────────────────┐
+│                        【接入层：客户端（可选，多形态）】                │
+│                                                                     │
+│  ① 浏览器 WebUI          ② TUI终端控制台      ③ Electron桌面客户端     │
+│     React18页面            终端交互              Electron壳            │
+│     ├─聊天面板             ├─命令行输入         ├─渲染WebUI页面        │
+│     ├─Trajectory轨迹面板   └─文本输出           └─内置启动dsh runtime   │
+│     ├─文件Diff预览                                                   │
+│     ├─工作区配置面板                                                 │
+│     └─RPC/SSE客户端（和后端通信）                                     │
+└───────────────────────────────┬─────────────────────────────────────┘
+                                │ HTTP + SSE + JSON-RPC
+                                ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                  【DSH Runtime｜Node.js 后端服务（核心）】             │
+│                                                                     │
+│   ┌─────────────────────────────────────────────────────────────┐   │
+│   │   Cordis 微内核（底座）                                      │   │
+│   │   • 事件总线 / 依赖注入 / 插件生命周期 / 热加载               │   │
+│   │   • Schemastery：配置、参数Schema校验                        │   │
+│   └───────────────┬─────────────────────────────────────────────┘   │
+│                   │ 内核统一调度所有插件                             │
+│   ┌───────────────┴─────────────────────────────────────────────┐   │
+│   │  核心插件组（全部可插拔，按需启用/禁用）                      │   │
+│   │  ├─ webServer：http服务，暴露RPC接口、提供前端静态资源        │   │
+│   │  ├─ agent：Agent主循环（ReAct，思考→调用工具→继续）           │   │
+│   │  ├─ model：模型适配器（DeepSeek / Ollama / OpenAI兼容）       │   │
+│   │  ├─ fs-tools：readFile / editFile 文件读写工具                │   │
+│   │  ├─ bash：命令执行工具（Windows cmd / Linux shell）           │   │
+│   │  ├─ sandbox：权限沙箱（readonly / workspace-write / full）    │   │
+│   │  ├─ session：会话管理、轨迹日志、会话分支、回放                │   │
+│   │  ├─ storage：持久化（yaml/json，保存会话、配置）              │   │
+│   │  └─ approval：高危操作人工审批拦截插件                        │   │
+│   └─────────────────────────────────────────────────────────────┘   │
+└───────────────────────────────┬─────────────────────────────────────┘
+                                │ 插件向下调用
+                                ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                      【底层资源 & 外部服务】                          │
+│  • 本地文件系统（Windows / macOS / Linux）                            │
+│  • 本地Shell / CMD进程                                                │
+│  • LLM 服务：API接口 或者 Ollama本地模型                              │
+└─────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+# 🧩 两大部分详细拆解
+
+## 一、后端：DSH Runtime（Node.js，真正干活的主体）
+
+**底座：Cordis（@deepseek-ai/cordis）元框架 + Schemastery**
+Cordis 不实现任何业务逻辑，只负责：
+
+- 插件加载、卸载、热插拔、依赖解析
+- 事件分发、服务注入（插件之间通过 Service / Event 通信）
+- 生命周期管理（Effect 副作用自动回收）
+
+### 后端内置插件清单（全部可删除、替换）
+
+表格
+
+| 插件 | 作用 | 和 Windows 本地文件关系 |
+| --- | --- | --- |
+| webServer | 启动 http 服务，暴露 RPC / SSE 接口，给浏览器 WebUI 连接 | 监听 127.0.0.1 |
+| agent | Agent 主循环（思考→调工具→拿到结果→继续思考） | 驱动整个任务 |
+| model | 模型适配器 | 对接大模型 |
+| fs / file tools | readFile / writeFile / editFile | **读写本地文件入口** |
+| bash | 执行 shell /cmd | Windows 调用 cmd.exe |
+| sandbox | 权限隔离策略：`readonly / workspace-write / full-access` | Windows 用 ACL 令牌限制写入范围 |
+| session | 事件流日志（轨迹 Trajectory），支持 fork、回放、断点续跑 | 持久化会话记录 |
+| storage | 本地持久化（yaml/json） | 保存配置、会话 |
+| approval | 审批拦截插件 | 修改文件 / 删除前弹窗确认 |
+
+> 
+> Windows 下修改文件，就是 `sandbox` 插件校验权限，通过后交给 `fs tool` 调用 Node `fs` 模块操作磁盘。浏览器前端**完全不碰文件 IO**。
+
+## 二、前端：WebUI（浏览器里运行）
+
+**技术栈：React 18 + Vite（构建）**
+它本质是：**WebServer 插件向前端推送的静态资源包 + RPC 客户端**
+前端组件：
+
+1. 会话聊天面板
+2. Trajectory 轨迹面板（看每一步模型输出、工具调用日志）
+3. 文件 Diff 预览面板（Agent 修改代码时预览差异）
+4. Workspace 工作区管理（选择允许读写的文件夹）
+5. 插件市场、配置页、权限开关
+6. SSE 流式订阅后端事件流（实时收到 Agent 输出）
+
+通信协议：
+
+- HTTP：初始化、拉取配置
+- SSE：流式推送消息、工具执行进度
+- JSON-RPC：下发指令（发消息、取消任务、保存文件）
+
+> 
+> 💡 补充：桌面客户端（Desktop）本质就是 Electron，里面同时跑：
+> Electron Renderer（加载这套 WebUI） + Electron UtilityProcess 跑 dsh runtime（Node），和 `dsh web` 模式架构一致，只是打包成 exe/dmgGitHub
+
+## 📌 补充几个容易混淆的边界
+
+1. **Harness 是整套体系的名字**，不是只后端；WebUI 插件也是 Harness 的一部分
+2. Headless 模式（`dsh run` 不启动 web）：**可以完全不带前端**，只跑后端 Agent
+3. 同一个 Runtime 可以同时支持多个客户端：WebUI、TUI 终端、ACP 协议（给 IDE 接入），共享同一套 Agent、沙箱、会话
+4. 所有能力都是插件：你甚至可以把默认 Agent Loop 插件换掉，自己实现一套智能体循环
+
+## 📌 请求流程示例（发一句：帮我修改 test.txt）
+
+1. WebUI（React）发送 RPC 请求 → WebServer 插件
+2. WebServer 交给 Cordis 事件总线，进入 Agent Loop
+3. Agent Loop 调用模型 → LLM 返回 `editFile` 工具调用
+4. 下发给 file tool → sandbox 插件校验：是否在 workspace、权限是否允许
+5. 校验通过 → Node fs 修改 Windows 本地文件
+6. 执行结果以事件写入 session log
+7. SSE 推送给 WebUI，前端展示 Diff 和结果
+
+
