@@ -1,0 +1,41 @@
+下面分三类：**国内正规 MaaS / 开源推理平台（最像 SiliconFlow）、国内云厂商官方 MaaS、海外同类聚合推理平台**，全部是 OpenAI 兼容接口、按量 Token 计费，适合给 Cherry Studio、OpenCode、Cline 这类客户端用。
+
+## 一、国内第三方开源推理聚合平台（和硅基流动定位最接近）
+
+1. **魔搭 ModelScope（阿里）**
+特点：模型极多，Qwen、Llama、DeepSeek、GLM 全覆盖，支持在线推理、微调、私有化部署；国内访问稳定，合规资质齐全。
+2. **shturl**
+特点：聚合国内外大量模型，订阅 + 按量双模式，对个人开发者友好，OpenAI 兼容，很多本地 AI 客户端原生支持。
+3. **词云之河 TokenRiver**
+特点：企业向，支持 Claude、Gemini 原生协议，子账号、用量审计、对公发票，适合团队做多模型网关[腾讯云开发...](https://developer.cloud.tencent.com/news/4171243?f_link_type=f_linkinlinenote&flow_extra=eyJkb2NfaWQiOiI2OGZjYTJiODk0MGI5N2NiLTEzYmUzYzc1NDIwZmZmOTkiLCJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowfQ%3D%3D)。
+4. **LYRouter**
+特点：轻量模型路由平台，密钥管理、请求日志、失败自动切换，独立开发者做 Agent、代码助手很常用。
+5. **移动 MOMA**
+运营商系，合规强，适合政企项目，多模型调度、私有化交付能力强。
+
+> 
+> 注意：还有一些小众 “API 中转站”（API2D 这类），很多属于代理转发，**合规、数据安全、稳定性风险更高，生产项目不推荐**。
+
+## 二、国内大厂官方 MaaS 平台（原厂 / 云厂商，稳定性 SLA 更强）
+
+1. **火山方舟（火山引擎）**：豆包、Seedance，云原生，企业级，适合生产服务，和字节生态打通[腾讯云开发...](https://developer.cloud.tencent.com/news/4171243?f_link_type=f_linkinlinenote&flow_extra=eyJkb2NfcG9zaXRpb24iOjAsImRvY19pZCI6IjY4ZmNhMmI4OTQwYjk3Y2ItMTNiZTNjNzU0MjBmZmY5OSIsImlubGluZV9kaXNwbGF5X3Bvc2l0aW9uIjowfQ%3D%3D)
+2. **阿里云百炼**：通义 Qwen 原厂，多模型托管、微调、推理加速，政企项目首选
+3. **百度千帆**：文心一言 + 第三方开源模型混合托管，审核、安全体系完善[中国信息通...](http://www.caict.ac.cn/kxyj/qwfb/ztbg/202610/P020261023366841562136.pdf?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI1NGM4N2IwNmMxMzY0YmY1LTk5NGNmNWY5YzI4NWE0YmUifQ%3D%3D)
+4. **腾讯云混元 / TokenHub**：混元大模型，也接入 DeepSeek、Qwen 等开源模型，WorkBuddy 底层就是这套生态[中国信息通...](http://www.caict.ac.cn/kxyj/qwfb/ztbg/202610/P020261023366841562136.pdf?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI1NGM4N2IwNmMxMzY0YmY1LTk5NGNmNWY5YzI4NWE0YmUifQ%3D%3D)
+5. **智谱开放平台 [open.bigmodel.cn](https://open.bigmodel.cn)**：GLM 原厂，GLM4、GLM-Flash，代码、长文本很强
+6. **讯飞星火开放平台**：语音 + 多模态一体，适合带语音的 AI 应用
+
+## 三、海外同类（开源推理 / 聚合平台，适合测试前沿模型）
+
+1. **OpenRouter**（最知名）：全球模型集市，几百款 LLM，自动路由选最便宜 / 最快节点，OpenAI 兼容，适合批量对比模型；海外访问，国内直连不稳
+2. **Fireworks AI**：主打开源模型高速推理，Llama、DeepSeek 优化很好，很多海外 AI 创业团队在用
+3. **Groq**：硬件推理，速度极快（低 TTFT），适合需要流式极速输出的场景
+4. **Hugging Face Inference Endpoints**：模型仓库自带推理托管，自由度最高，适合自己上传模型部署
+5. **Poe（Quora）**：网页端为主，附带 API，适合快速体验 GPT/Claude/Gemini，不适合高并发生产
+
+## 简单选型参考（你平时用来写代码、本地 AI 客户端）
+
+- 优先国内、稳定、中文、开源模型：**SiliconFlow > 魔搭 > 火山方舟**
+- 要同时跑 Claude / Gemini 海外模型：**TokenRiver、OpenRouter**
+- 企业生产、要 SLA、审计、私有化：**火山方舟、千帆、百炼**
+- 只测前沿小众模型、不在乎国内访问：**OpenRouter、Groq、Fireworks**

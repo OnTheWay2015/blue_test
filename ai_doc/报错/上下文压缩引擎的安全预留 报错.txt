@@ -1,0 +1,24 @@
+Cannot switch to siliconflow/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B: context compaction failed: compaction-basic: siliconflow/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B reserves 8192 completion tokens and 65536 headroom tokens of its 65536-token context window, leaving no pressure budget; reduce the effective request maxTokens or compaction headroomTokens, or configure a larger adapter model contextWindow. The previous request model is preserved; retry or select a model with a larger context window.
+
+- 模型：`siliconflow/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B`，DSH 识别它上下文窗口 = **65536 tokens**
+- 硬性预留：输出预留 `8192` + 内置 headroom 安全余量 `65536`
+- 65536 − 8192 − 65536 = **负数，没有任何可以用来压缩的预算**
+- 压缩引擎直接判定：**无法建立压力预算，不能切换到这个模型**，拒绝切换，保留上一个模型
+
+> 
+> 重点：这个 headroom 65536 是 compaction-basic 默认全局值，它不是模型参数，是压缩引擎的安全预留。窗口只有 65536 的小模型，用默认值直接炸。
+
+## 关键难点：为什么直接在 cordis.patch.yml 加 compaction-basic 条目不生效？
+
+`web` profile 的 preset（standard）是**内嵌隔离 bundle**：
+✅ 顶层 cordis.patch.yml 只能 patch「host 层插件」
+❌ **preset 内部自带的 compaction-basic，host 层 patch 不能直接覆盖**（这就是你之前配置不生效的根源！）
+
+
+在 provider 的模型配置里，把这个模型的 `contextWindow` 告诉 DSH 或者**降低 adapter 的默认 maxTokens**：
+报错根源公式：
+
+```
+pressureBudget = contextWindow - completionReserve - headroomTokens
+```
+

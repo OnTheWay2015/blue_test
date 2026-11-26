@@ -1,0 +1,30 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "messages": [
+    {
+      "role": "user",
+      "content": "北京现在天气怎么样？请调用工具查询后再回答。"
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "查询指定城市的实时天气。凡是涉及天气的问题，都必须先调用它再回答。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string",
+              "description": "城市名，例如：北京"
+            }
+          },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "tool_choice": "auto",
+  "stream": false
+}
