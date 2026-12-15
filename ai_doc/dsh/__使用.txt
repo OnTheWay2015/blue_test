@@ -1,0 +1,18 @@
+nodejs : "^24.22.3 || >=26.13.1"
+
+npm install -g @deepseek-ai/dsh
+
+dsh --version
+ 
+dsh web
+ 
+ 
+装好一个网页搜索插件（比如 `dsh-free-search` / `dsh-web-search-multi` / `union-search`）， 彻底不用 `deepseek-official` ,不需要 dsh-key
+
+装好模型插件 
+dsh-our-free-model   //用不了
+@siliconflow-official/dsh-llm-siliconflow  
+
+
+
+打印dsh-web综合配置: npx @deepseek-ai/dsh --profile web --dump-config
